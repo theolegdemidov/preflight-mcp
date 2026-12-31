@@ -8,8 +8,6 @@ Web version: <https://preflight-scan.pages.dev> · <https://preflight.layero.app
 
 > **Warning:** the npm names `preflight-scan` and `preflight-mcp` currently belong to **other authors' packages**. Do not run `npx preflight-scan` or `npx preflight-mcp` expecting this project. Install from your clone or your Git repository.
 
-Replace `theolegdemidov` with your GitHub account after pushing the repository.
-
 ```sh
 git clone https://github.com/theolegdemidov/preflight-mcp.git
 node preflight-mcp/bin/cli.mjs /path/to/project
