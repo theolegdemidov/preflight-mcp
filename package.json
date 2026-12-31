@@ -1,0 +1,20 @@
+{
+  "name": "preflight-mcp",
+  "version": "0.1.0",
+  "description": "Fast, local, deterministic pre-launch security scanner: CLI and MCP server with zero dependencies.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Oleg Demidov",
+  "bin": {
+    "preflight-scan": "./bin/cli.mjs",
+    "preflight-mcp": "./bin/mcp.mjs"
+  },
+  "files": ["bin", "src", "README.md", "LICENSE"],
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": ["security", "secrets", "mcp", "scanner", "supabase", "preflight"]
+}
