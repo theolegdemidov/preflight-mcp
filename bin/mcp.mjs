@@ -82,7 +82,7 @@ function handle(method, params) {
       return {
         protocolVersion: PROTOCOLS.includes(params?.protocolVersion) ? params.protocolVersion : PROTOCOLS[0],
         capabilities: { tools: {} },
-        serverInfo: { name: 'preflight-mcp', version: '0.1.0' },
+        serverInfo: { name: 'nulvet-mcp', version: '0.2.0' },
       };
     case 'ping':
       return {};

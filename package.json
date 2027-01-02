@@ -1,20 +1,21 @@
 {
-  "name": "preflight-mcp",
-  "version": "0.1.0",
+  "name": "nulvet-mcp",
+  "version": "0.2.0",
   "description": "Fast, local, deterministic pre-launch security scanner: CLI and MCP server with zero dependencies.",
   "type": "module",
   "license": "MIT",
   "author": "Oleg Demidov",
+  "repository": { "type": "git", "url": "git+https://github.com/theolegdemidov/nulvet-mcp.git" },
   "bin": {
-    "preflight-scan": "./bin/cli.mjs",
-    "preflight-mcp": "./bin/mcp.mjs"
+    "nulvet-scan": "./bin/cli.mjs",
+    "nulvet-mcp": "./bin/mcp.mjs"
   },
-  "files": ["bin", "src", "README.md", "LICENSE"],
+  "files": ["bin", "src", "README.md", "SECURITY.md", "TELEMETRY.md", "LICENSE"],
   "scripts": {
     "test": "node --test"
   },
   "engines": {
     "node": ">=18"
   },
-  "keywords": ["security", "secrets", "mcp", "scanner", "supabase", "preflight"]
+  "keywords": ["security", "secrets", "mcp", "scanner", "supabase", "nulvet"]
 }

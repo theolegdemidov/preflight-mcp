@@ -1,33 +1,39 @@
 # nulvet-mcp
 
-Fast, local, deterministic pre-launch security scanner for vibe-coded apps. One engine, two front ends: a CLI (`preflight-scan`) and an MCP server (`preflight-mcp`). Node.js 18+, zero runtime dependencies, no network calls, MIT.
+Local, deterministic pre-launch security scanner for vibe-coded apps: a CLI (`nulvet-scan`) and an MCP server (`nulvet-mcp`).
+Node.js 18+, zero runtime dependencies, no network requests while scanning, MIT.
 
-Web version: <https://preflight-scan.pages.dev> · <https://preflight.layero.app>
+Web version (Preflight is now Nulvet, the old domains still work): <https://preflight-scan.pages.dev> · <https://preflight.layero.app>
 
 ## Quick start
 
-> **Warning:** the npm names `preflight-scan` and `preflight-mcp` currently belong to **other authors' packages**. Do not run `npx preflight-scan` or `npx preflight-mcp` expecting this project. Install from your clone or your Git repository.
+> Not published on npm yet: install from GitHub.
 
 ```sh
-git clone https://github.com/theolegdemidov/preflight-mcp.git
-node preflight-mcp/bin/cli.mjs /path/to/project
+npx --yes --package=github:theolegdemidov/nulvet-mcp#v0.2.0 nulvet-scan .
+```
 
-# or without cloning (pin a tag or commit)
-npx --yes --package=github:theolegdemidov/preflight-mcp#v0.1.0 preflight-scan .
+Or from a clone:
+
+```sh
+git clone https://github.com/theolegdemidov/nulvet-mcp.git
+node nulvet-mcp/bin/cli.mjs /path/to/project
 ```
 
 ```
-preflight-scan [dir] [--json] [--git-history] [--fail-on=critical|important]
+nulvet-scan [dir] [--json] [--git-history] [--fail-on=critical|important]
 ```
 
-Exit codes: `0` passed, `1` findings at or above `--fail-on` (default `critical`), `2` usage or runtime error. `--git-history` also checks the last 50 commits (requires `git`; if it cannot run, the report says so and the exit code is unaffected).
+Exit codes: `0` passed, `1` findings at or above `--fail-on` (default `critical`), `2` usage or runtime error. `--git-history` also checks the last 50 commits for secrets (requires `git`; if it cannot run, the report says so and the exit code is unaffected).
+
+Upgrading from 0.1.0: the commands `preflight-scan` / `preflight-mcp` are now `nulvet-scan` / `nulvet-mcp`.
 
 ## What it checks
 
 | Severity | Checks |
 |---|---|
-| critical | API keys and tokens (OpenAI, Anthropic, Stripe live, GitHub, AWS, Slack, Telegram, Supabase `sb_secret_` / `service_role`), private keys, Bearer tokens, passwords in connection URIs, secrets in AI-agent configs, `public` tables without RLS, unverified Stripe webhooks, client-side LLM calls, secret-named `VITE_` / `NEXT_PUBLIC_` variables, unignored `.env` |
-| important | `eval` / `new Function`, `TOKEN` / `API_KEY` public variables, localhost DB passwords, non-`public` tables without RLS, `.gitignore` gaps, incomplete scan |
+| critical | API keys and tokens (OpenAI, Anthropic, Stripe live, GitHub, AWS, Slack, Telegram, Supabase `sb_secret_` / `service_role`), private keys, Bearer tokens, passwords in connection URIs, secrets in AI-agent configs, `public` tables without RLS, unverified Stripe webhooks, client-side LLM calls, secret-named `VITE_` / `NEXT_PUBLIC_` variables, unignored `.env` file |
+| important | `eval` / `new Function`, `TOKEN` / `API_KEY` public variables, localhost DB passwords, non-`public` tables without RLS, `.gitignore` gaps (`node_modules/`, or `.env` when no `.env` file exists yet), incomplete scan |
 | warning | `innerHTML` / `dangerouslySetInnerHTML`, Google API keys (`AIza`), Google Fonts, unignored build output, secrets in a local ignored `.env` |
 
 Supabase `anon` JWTs and `sb_publishable_` keys are ignored.
@@ -40,20 +46,19 @@ Supabase `anon` JWTs and `sb_publishable_` keys are ignored.
 
 Tools: `scan_project` (`path`, `git_history`) and `scan_snippet` (`code`, `filename`). Output is short (at most 20 findings) and masked. Pass `path` explicitly: the server's working directory depends on the client. The server can read any directory your user account can.
 
-Use an absolute path to your clone.
-
 **Codex** (`~/.codex/config.toml`):
 
 ```toml
-[mcp_servers.preflight]
-command = "node"
-args = ["/absolute/path/preflight-mcp/bin/mcp.mjs"]
+[mcp_servers.nulvet]
+command = "npx"
+args = ["--yes", "--package=github:theolegdemidov/nulvet-mcp#v0.2.0", "nulvet-mcp"]
+startup_timeout_sec = 60
 ```
 
 **Claude Code:**
 
 ```sh
-claude mcp add --scope user preflight -- node /absolute/path/preflight-mcp/bin/mcp.mjs
+claude mcp add --scope user nulvet -- npx --yes --package=github:theolegdemidov/nulvet-mcp#v0.2.0 nulvet-mcp
 ```
 
 **Cursor** (`.cursor/mcp.json` or `~/.cursor/mcp.json`):
@@ -61,18 +66,20 @@ claude mcp add --scope user preflight -- node /absolute/path/preflight-mcp/bin/m
 ```json
 {
   "mcpServers": {
-    "preflight": {
-      "command": "node",
-      "args": ["/absolute/path/preflight-mcp/bin/mcp.mjs"]
+    "nulvet": {
+      "command": "npx",
+      "args": ["--yes", "--package=github:theolegdemidov/nulvet-mcp#v0.2.0", "nulvet-mcp"]
     }
   }
 }
 ```
 
+If `npx` fails to start in your client (common on native Windows) or you want no download at startup, clone the repository and use `node` with the argument `/absolute/path/nulvet-mcp/bin/mcp.mjs`.
+
 ## GitHub Actions
 
 ```yaml
-name: preflight
+name: nulvet
 on: [push, pull_request]
 permissions:
   contents: read
@@ -80,13 +87,14 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 51
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
-      - run: npx --yes --package=github:theolegdemidov/preflight-mcp#v0.1.0 preflight-scan . --git-history --fail-on=critical
+          node-version: 24
+          package-manager-cache: false
+      - run: npx --yes --package=github:theolegdemidov/nulvet-mcp#v0.2.0 nulvet-scan . --git-history --fail-on=critical
 ```
 
 ## GitFlic CI (`gitflic-ci.yaml`)
@@ -95,15 +103,15 @@ jobs:
 stages:
   - test
 
-preflight:
+nulvet:
   stage: test
-  image: node:20
+  image: node:24
   script:
-    - git clone --depth 1 --branch v0.1.0 https://github.com/theolegdemidov/preflight-mcp.git /tmp/preflight
-    - node /tmp/preflight/bin/cli.mjs . --git-history --fail-on=critical
+    - git clone --depth 1 --branch v0.2.0 https://github.com/theolegdemidov/nulvet-mcp.git /tmp/nulvet
+    - node /tmp/nulvet/bin/cli.mjs . --git-history --fail-on=critical
 ```
 
-The CI examples need network access to fetch the tool; the scan itself makes no requests. A shallow CI clone limits how much history `--git-history` can see.
+Both examples download the tool from GitHub; the scan itself makes no requests. A shallow CI clone limits how much history `--git-history` can see.
 
 ## Honest limitations
 
@@ -113,10 +121,12 @@ The CI examples need network access to fetch the tool; the scan itself makes no 
 - Stripe: it checks that `constructEvent` appears in the handler file, not that it is used correctly. A check moved to another file is reported.
 - Client vs. server code is guessed from paths, directives and imports.
 - Comment stripping is heuristic.
-- `--git-history` covers 50 commits of the current branch and secrets only.
+- `--git-history` covers 50 commits of the current branch and secrets only. In partial clones with missing objects it is reported as not scanned.
 - Only the root `.gitignore` is checked.
 - There is no suppression mechanism, by design.
 - A leaked secret must be **rotated**; deleting the line is not enough.
+
+See also [SECURITY.md](SECURITY.md) and [TELEMETRY.md](TELEMETRY.md).
 
 ## Development
 
@@ -124,16 +134,16 @@ The CI examples need network access to fetch the tool; the scan itself makes no 
 npm test
 ```
 
-## Кратко по-русски
-
-Локальный сканер перед запуском проекта: ищет утёкшие ключи, таблицы Supabase без RLS, вебхуки Stripe без проверки подписи, вызовы LLM из браузера и секреты в конфигах ИИ-агентов. Без зависимостей и сетевых запросов, значения секретов всегда маскируются.
-
-```sh
-node bin/cli.mjs /путь/к/проекту --git-history
-```
-
-Внимание: пакеты `preflight-scan` и `preflight-mcp` в npm принадлежат другим авторам, ставьте из своего репозитория. Отсутствие находок не гарантирует безопасность.
-
 ## License
 
 MIT © 2026 Oleg Demidov
+
+## Кратко по-русски
+
+Локальный сканер перед запуском проекта: ищет утёкшие ключи, таблицы Supabase без RLS, вебхуки Stripe без проверки подписи, вызовы LLM из браузера и секреты в конфигах ИИ-агентов. Без зависимостей, без сетевых запросов при сканировании, значения секретов маскируются.
+
+```sh
+npx --yes --package=github:theolegdemidov/nulvet-mcp#v0.2.0 nulvet-scan . --git-history
+```
+
+В npm пока не опубликован. Отсутствие находок не гарантирует безопасность.

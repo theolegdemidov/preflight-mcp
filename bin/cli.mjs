@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { scanFiles, scanGitHistory } from '../src/rules.mjs';
 
-const USAGE = 'Usage: preflight-scan [dir] [--json] [--git-history] [--fail-on=critical|important]';
+const USAGE = 'Usage: nulvet-scan [dir] [--json] [--git-history] [--fail-on=critical|important]';
 
 function parseArgs(argv) {
   const options = { dir: '.', json: false, history: false, failOn: 'critical', help: false };
@@ -52,6 +52,6 @@ function main() {
 try {
   main();
 } catch (error) {
-  console.error(`preflight-scan: ${error.code === 'ENOENT' ? 'directory not found' : error.message}`);
+  console.error(`nulvet-scan: ${error.code === 'ENOENT' ? 'directory not found' : error.message}`);
   process.exitCode = 2;
 }

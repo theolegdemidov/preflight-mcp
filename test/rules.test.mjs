@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync, execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { maskSecret, sanitizeEvidence, scanFiles, scanSnippet, scanGitHistory } from '../src/rules.mjs';
 
 // Fake secrets are assembled at runtime so this repository scans clean.
@@ -16,7 +16,7 @@ const rules = (code, file) => scanSnippet(code, file).findings.map((f) => f.rule
 const root = fileURLToPath(new URL('..', import.meta.url));
 
 function project(t, files) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'preflight-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nulvet-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   for (const [name, content] of Object.entries(files)) {
     fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
@@ -185,4 +185,22 @@ test('sanitizer masks passphrases, PWD and Basic auth', () => {
   for (const line of [`{"password": "${'my pass phrase'}"}`, `DB_PWD=${'abcd1234'}`, `Authorization: Basic ${'dXNlcjpwYXNz'}`]) {
     assert.doesNotMatch(sanitizeEvidence(line), /phrase|abcd1234|dXNlcjpw/);
   }
+});
+
+test('git history never downloads objects in a partial clone', (t) => {
+  const dir = project(t, { 'src/a.js': 'one' });
+  const src = path.join(dir, 'src');
+  const clone = path.join(dir, 'partial');
+  const run = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], { cwd, stdio: 'pipe', encoding: 'utf8' });
+  run(src, 'init');
+  run(src, 'add', '.');
+  run(src, 'commit', '-m', 'one');
+  fs.writeFileSync(path.join(src, 'a.js'), 'two');
+  run(src, 'commit', '-am', 'two');
+  run(dir, 'clone', '--filter=blob:none', '--upload-pack', 'git -c uploadpack.allowFilter=true upload-pack', pathToFileURL(src).href, clone);
+  const missing = () => run(clone, 'rev-list', '--objects', '--all', '--missing=print').split('\n').filter((l) => l.startsWith('?')).length;
+  const before = missing();
+  assert.ok(before > 0);
+  assert.equal(scanGitHistory(clone).available, false);
+  assert.equal(missing(), before);
 });

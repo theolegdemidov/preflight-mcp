@@ -309,9 +309,10 @@ const isInside = (root, target) => {
   return rel === '' || (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
 };
 
-// No shell; repo-controlled git hooks/helpers (fsmonitor, ext diff, textconv) are disabled.
+// No shell; repo-controlled git helpers (fsmonitor, ext diff, textconv) are disabled.
+// Network is blocked too: in a partial clone git would otherwise download missing objects.
 const git = (cwd, args) => execFileSync('git', ['-c', 'core.fsmonitor=false', '-c', 'log.showSignature=false', ...args], {
-  cwd, encoding: 'utf8', maxBuffer: 20 * 1024 * 1024, timeout: 10_000, stdio: ['ignore', 'pipe', 'ignore'],
+  cwd, env: { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: '' }, encoding: 'utf8', maxBuffer: 20 * 1024 * 1024, timeout: 10_000, stdio: ['ignore', 'pipe', 'ignore'],
 });
 
 function isTracked(root, rel) {
@@ -453,7 +454,7 @@ export function scanGitHistory(rootDir = '.') {
   try {
     log = git(path.resolve(rootDir), ['log', '-p', '-n', '50', '--no-color', '--no-ext-diff', '--no-textconv', '--', '.']);
   } catch (error) {
-    const reason = error?.code === 'ENOBUFS' ? 'history output is too large' : 'not a git repository, no commits, or git unavailable';
+    const reason = error?.code === 'ENOBUFS' ? 'history output is too large' : 'not a git repository, no commits, git unavailable, or objects missing in a partial clone';
     return { available: false, reason, findings: [] };
   }
   const results = [];
