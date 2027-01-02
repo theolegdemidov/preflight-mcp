@@ -1,4 +1,4 @@
-# preflight-mcp
+# nulvet-mcp
 
 Fast, local, deterministic pre-launch security scanner for vibe-coded apps. One engine, two front ends: a CLI (`preflight-scan`) and an MCP server (`preflight-mcp`). Node.js 18+, zero runtime dependencies, no network calls, MIT.
 
